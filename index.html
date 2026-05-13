@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>나의 생존 건강 체크 테스트</title>
+    <style>
+        /* S-Core Dream 폰트 임포트 */
+        @font-face {
+             font-family: 'S-CoreDream';
+             src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-5Medium.woff') format('woff');
+             font-weight: 500;
+             font-style: normal;
+        }
+        @font-face {
+             font-family: 'S-CoreDream';
+             src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-7ExtraBold.woff') format('woff');
+             font-weight: 800;
+             font-style: normal;
+        }
+
+        /* 10대 타겟: 트렌디한 오로라 & 글라스모피즘 테마 */
+        :root {
+            /* 생동감 있는 오로라 포인트 컬러 */
+            --aurora-pink: #FF7EB3;
+            --aurora-purple: #8A2BE2;
+            --aurora-blue: #4FACFE;
+            
+            /* 텍스트 컬러 (가독성 유지) */
+            --text-main: #1A1A24;
+            --text-muted: #666677;
+            
+            /* 그라데이션 포인트 */
+            --gradient-primary: linear-gradient(135deg, var(--aurora-pink), var(--aurora-purple));
+            --gradient-secondary: linear-gradient(135deg, var(--aurora-blue), var(--aurora-purple));
+
+            /* 업그레이드된 글라스모피즘 속성 */
+            --glass-bg: rgba(255, 255, 255, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --glass-shadow: 0 12px 40px rgba(31, 38, 135, 0.15);
+            --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'S-CoreDream', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #F0F4F8;
+            color: var(--text-main);
+            height: 100dvh; /* 모바일 동적 높이 지원 */
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        /* 트렌디한 오로라 배경 블롭(Blob) 애니메이션 */
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            opacity: 0.7;
+            animation: float 12s infinite ease-in-out alternate;
+        }
+        .blob-1 { top: -5%; left: -10%; width: 350px; height: 350px; background-color: var(--aurora-pink); }
+        .blob-2 { bottom: -10%; right: -10%; width: 300px; height: 300px; background-color: var(--aurora-blue); animation-delay: -4s; }
+        .blob-3 { top: 30%; left: 50%; width: 250px; height: 250px; background-color: var(--aurora-purple); opacity: 0.5; animation-duration: 18s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            100% { transform: translate(40px, 60px) scale(1.15) rotate(15deg); }
+        }
+
+        /* 메인 컨테이너 */
+        #app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 각 화면 공통 */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom)) 24px;
+            overflow-y: auto;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(20px) scale(0.95);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+
+        /* 공통 글라스 카드 */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            box-shadow: var(--glass-shadow), var(--glass-highlight);
+            padding: 35px 24px;
+        }
+
+        /* --- 1. 시작 화면 --- */
+        #start-screen {
+            justify-content: center;
+            align-items: center;
+        }
+
+        #start-screen .glass-card {
+            text-align: center;
+            width: 100%;
+        }
+
+        .title-main {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            word-break: keep-all;
+            line-height: 1.3;
+            letter-spacing: -1.5px;
+            text-align: center;
+            /* 힙한 그라데이션 텍스트 */
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .intro-text {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            word-break: keep-all;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .btn-start {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 18px 32px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 8px 25px rgba(255, 126, 179, 0.4);
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s;
+            font-family: 'S-CoreDream', sans-serif;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-start:active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 4px 10px rgba(255, 126, 179, 0.3);
+        }
+
+        /* --- 2. 질문 화면 --- */
+        #question-screen {
+            justify-content: center;
+        }
+
+        /* 트렌디한 진행 상태 바 */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--gradient-primary);
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #question-card {
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 1;
+            transform: translateX(0);
+            margin-bottom: 35px;
+            padding: 40px 24px;
+        }
+
+        #question-card.slide-out { opacity: 0; transform: translateX(-50px) scale(0.95); }
+        #question-card.slide-in-prep { opacity: 0; transform: translateX(50px) scale(0.95); transition: none; }
+
+        .q-number {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--aurora-purple);
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .q-text {
+            font-size: 1.4rem;
+            font-weight: 800;
+            text-align: center;
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            word-break: keep-all;
+            color: var(--text-main);
+            line-height: 1.5;
+            letter-spacing: -0.5px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 완전히 중립적인 글라스 버튼 (선택 유도 방지) */
+        .btn-answer {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            color: var(--text-main);
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            font-family: 'S-CoreDream', sans-serif;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+        }
+
+        .btn-answer:active { 
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--aurora-purple);
+            border-color: var(--aurora-purple);
+            transform: scale(0.97); 
+            box-shadow: 0 0 0 transparent; 
+        }
+
+        /* --- 3. 결과 화면 --- */
+        #result-screen {
+            justify-content: flex-start;
+            padding-top: max(40px, env(safe-area-inset-top));
+        }
+
+        .result-type {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--aurora-purple);
+            text-align: center;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .result-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 35px;
+            word-break: keep-all;
+            line-height: 1.4;
+            letter-spacing: -1px;
+            color: var(--brand-navy-dark); /* 메인 타이틀은 가장 어두운 딥 네이비로 묵직하게 잡아줌 */
+            text-shadow: 0 2px 15px rgba(255, 255, 255, 0.9);
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.85); 
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--glass-shadow);
+            padding: 28px 24px;
+            margin-bottom: 24px;
+        }
+
+        .result-card h3 {
+            font-size: 1.25rem;
+            font-weight: 900;
+            margin-bottom: 18px;
+            padding-bottom: 12px;
+            text-align: center;
+        }
+
+        .result-card.fact h3 {
+            background: linear-gradient(135deg, #FF0844, #FF758C); /* 팩트폭행: 매운맛 레드 그라데이션 */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 2px dashed rgba(255, 8, 68, 0.25);
+        }
+
+        .result-card.solution h3 {
+            background: linear-gradient(135deg, #0072FF, #00C6FF); /* 생존처방전: 힐링 블루 그라데이션 */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 2px dashed rgba(0, 114, 255, 0.25);
+        }
+
+        .result-card p {
+            font-size: 1.05rem;
+            font-weight: 600; 
+            color: #4A4A5A; /* 본문 설명글은 부드러운 다크 그레이로 분리해 눈의 피로를 덜어줌 */
+            line-height: 1.6;
+            text-align: center;
+            word-break: keep-all;
+        }
+
+        .rx-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .rx-list li {
+            font-size: 1.05rem;
+            font-weight: 600; 
+            color: #4A4A5A; /* 본문 설명글 톤 통일 */
+            text-align: center;
+            word-break: keep-all;
+            line-height: 1.5;
+            width: 100%;
+        }
+
+        .rx-list li b {
+            display: block;
+            font-weight: 900;
+            color: #0072FF; /* 처방전 강조 키워드를 산뜻한 블루톤으로 매칭 */
+            margin-bottom: 8px;
+            font-size: 1.15rem;
+        }
+
+        /* 액션 버튼 (공유 & 다시하기) */
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 10px;
+            margin-bottom: 40px;
+        }
+
+        .btn-action {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            padding: 18px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            text-align: center;
+            color: var(--text-main);
+            font-family: 'S-CoreDream', sans-serif;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-action.btn-share {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            box-shadow: 0 8px 25px rgba(255, 126, 179, 0.3);
+        }
+
+        .btn-action:active {
+            transform: scale(0.97);
+        }
+        
+        .btn-action.btn-share:active {
+            box-shadow: 0 4px 10px rgba(255, 126, 179, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 감각적인 오로라 배경 블롭 -->
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+
+    <div id="app-container">
+        
+        <!-- 1. 시작 화면 -->
+        <div id="start-screen" class="screen active">
+            <div class="glass-card">
+                <h1 class="title-main">나 이대로 실기장<br>갈 수 있을까?<br>생존 건강 체크 테스트</h1>
+                <p class="intro-text">
+                    매일 밤샘 작화와 수능 공부에 찌든 입시생들 주목!<br><br>
+                    피 말리는 특강 기간에 병원에 실려 가고 싶지 않다면 지금 당장 내 상태를 점검하세요.
+                </p>
+                <button class="btn-start" onclick="startTest()">뼈 맞을 준비 완료</button>
+            </div>
+        </div>
+
+        <!-- 2. 질문 화면 -->
+        <div id="question-screen" class="screen">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            <div id="question-card" class="glass-card">
+                <div class="q-number" id="q-number">Q. 1</div>
+                <div class="q-text" id="q-text">질문 내용이 여기에 표시됩니다.</div>
+            </div>
+            <div class="btn-group">
+                <button class="btn-answer" onclick="handleAnswer('yes')">YES (그렇다)</button>
+                <button class="btn-answer" onclick="handleAnswer('no')">NO (아니다)</button>
+            </div>
+        </div>
+
+        <!-- 3. 결과 화면 -->
+        <div id="result-screen" class="screen">
+            <div class="result-type" id="res-type">Type A</div>
+            <h2 class="result-title" id="res-title">"체력 방전 1순위. 툭하면 배 아프고 픽픽 쓰러지는 개복치 유리체력"</h2>
+            
+            <div class="result-card fact">
+                <h3>팩트 폭행</h3>
+                <p id="res-fact">여기에 팩트 폭행 내용이 들어갑니다.</p>
+            </div>
+
+            <div class="result-card solution">
+                <h3>생존 처방전</h3>
+                <ul class="rx-list" id="res-rx">
+                    <!-- 처방전 리스트 추가됨 -->
+                </ul>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn-action btn-share" onclick="shareApp()">테스트 공유하기</button>
+                <button class="btn-action btn-restart" onclick="restartTest()">다시 테스트하기</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 데이터 정의 (건강 자가진단 로직) ---
+        const questions = {
+            1: { text: "전철이나 버스를 타면 이내 졸립니까?", yes: 4, no: 2 },
+            2: { text: "에너지 드링크나 고카페인 음료를 하루 2캔 이상 마십니까?", yes: 6, no: 3 },
+            3: { text: "당신은 투지에 넘칠 때와 우울할 때와의 차이가 분명합니까?", yes: 6, no: 10 },
+            4: { text: "일요일에 친구와 자주 외출합니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(또는 휴일에 주로 밖에서 스트레스를 풉니까?)</span>", yes: 5, no: 7 },
+            5: { text: "아침이면 공연히 잠자리에서 일어나지 못하는 편입니까?", yes: 12, no: 13 },
+            6: { text: "화장실에 들어가 공연히 쓸쓸해져 운 적이 있습니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(또는 그림이 안 그려져 몰래 운 적이 있습니까?)</span>", yes: 4, no: 8 },
+            7: { text: "밤에 스마트폰으로 유튜브 영상이나 음악을 켜둔 채 잠들어 버리는 때가 많습니까?", yes: 5, no: 14 },
+            8: { text: "밤이 되면 누군가와 이야기하고 싶어집니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(불안감에 폰을 놓지 못합니까?)</span>", yes: 7, no: 9 },
+            9: { text: "하루에 세끼를 빠뜨리지 않고 먹습니까?", yes: 7, no: 11 },
+            10: { text: "최근에 야식이나 단 음식을 지나치게 먹는다고 생각합니까?", yes: 8, no: 11 },
+            11: { text: "모르는 사람과 이야기하는 것이 근래 귀찮아졌습니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(대인관계 피로도)</span>", yes: 15, no: 15 },
+            12: { text: "생선(해산물)보다 육류(고기/패스트푸드)를 좋아합니까?", yes: 16, no: 17 },
+            13: { text: "잘 잤는데도 어쩐지 피곤한 때가 있습니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(만성 피로)</span>", yes: 12, no: 14 },
+            14: { text: "개나 고양이 등 반려동물을 기르는 것이 싫습니까?", yes: 18, no: 19 },
+            15: { text: "사람이 많은 곳에 가는 것을 매우 싫어합니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(북적이는 실기 대회장 등)</span>", yes: 14, no: 19 },
+            16: { text: "가을보다도 여름이 좋습니까?", yes: 20, no: 21 },
+            17: { text: "살이 찔까 봐 칼로리 제한을 하거나 밥을 자주 굶습니까?", yes: 16, no: 22 },
+            18: { text: "강평(평가) 시간에 선생님의 지적이나 상대방의 의견을 끝까지 수용하며 듣습니까?", yes: 17, no: 23 },
+            19: { text: "아침에는 별로 식욕이 없습니까?", yes: 18, no: 23 },
+            20: { text: "베개가 딱딱한 편입니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(또는 목/어깨에 통증이 자주 있습니까?)</span>", yes: 24, no: 21 },
+            21: { text: "걸을 때 발소리를 크게 냅니까?", yes: 25, no: 22 },
+            22: { text: "평소 목소리가 큰 편입니까?", yes: 25, no: 23 },
+            23: { text: "입시 실패나 지각 등 무서운 꿈을 꾸고 잠을 깬 적이 최근에 있습니까?", yes: 26, no: 27 },
+            24: { text: "흔히 잘 돌아 누우며, 자는 자세가 나쁩니까?", yes: 28, no: 29 },
+            25: { text: "마늘이나 양파, 매운 음식(마라탕 등)을 자극적으로 즐겨 먹습니까?", yes: 24, no: 30 },
+            26: { text: "의자(또는 이젤 앞)에 앉을 때 다리를 잘 꼬고 앉습니까?", yes: 25, no: 31 },
+            27: { text: "최근에 수면 중 꿈을 자주 꿉니까?<br><span style='font-size:1rem; color:var(--text-muted);'>(얕은 수면)</span>", yes: 26, no: 31 },
+            28: { text: "밥보다 빵이나 면(밀가루)을 먹을 때가 더 많습니까?", yes: 32, no: 29 },
+            29: { text: "커피(또는 에너지음료)를 하루 2잔 이상 마십니까?", yes: 33, no: 30 },
+            30: { text: "수면 중 이를 갈거나 턱관절에 통증이 있습니까?", yes: 34, no: 31 },
+            31: { text: "먹는 것에 좋고 싫은 것(편식)이 분명합니까?", yes: 35, no: 'A' },
+            32: { text: "한번 그림을 그리기 시작하면 화장실도 안 가고 집중하는 편입니까?", yes: 36, no: 37 },
+            33: { text: "몸의 상태가 나빠지면 참지 않고 이내 병원이나 약국에 갑니까?", yes: 32, no: 38 },
+            34: { text: "일요일이나 쉬는 날에는 가벼운 운동이나 산책을 합니까?", yes: 33, no: 38 },
+            35: { text: "당신의 평균 수면 시간은 6~7시간 이상 유지됩니까?", yes: 34, no: 39 },
+            36: { text: "밤엔 12시~1시 전에는 반드시 취침합니까?", yes: 'E', no: 37 },
+            37: { text: "아침에 7시 30분 전에는 규칙적으로 일어납니까?", yes: 'D', no: 38 },
+            38: { text: "자기 자신도 이유를 알 수 없는 짜증이나 화가 나는 적이 최근에 있었습니까?", yes: 'B', no: 'C' },
+            39: { text: "항상 실기 재료나 책상 주변을 깨끗하게 정리하는 편입니까?", yes: 'B', no: 'A' }
+        };
+
+        const results = {
+            'A': {
+                type: "Type A - 만성 피로 및 위장/면역 계통 주의형",
+                title: "체력 방전 1순위. 툭하면 배 아프고 픽픽 쓰러지는 개복치 유리체력",
+                fact: "본래 체력이 약하고 기초 대사량이 떨어져 있어 남들보다 두 배는 쉽게 지칩니다. 스트레스성 위염이나 과민성 대장 증후군(IBS)은 이미 달고 살 확률 99%. 학원 가는 차 안에서 기절하듯 자고, 밥맛없다고 끼니 거르다간 정시 특강 시즌에 이젤 앞에서 진짜 쓰러집니다.",
+                rx: [
+                    "<b>소식다식(小食多食)</b>한 번에 때려 먹지 마세요. 쉬는 시간마다 바나나, 죽, 견과류 등 소화 잘 되는 걸로 혈당을 계속 꽂아줘야 합니다.",
+                    "<b>체온 사수</b>한여름 에어컨 바람에도 오들오들 떠는 당신. 학원 사물함에 무조건 카디건과 담요를 처박아 두세요.",
+                    "<b>면역력 도핑</b>종합비타민, 유산균은 밥보다 중요합니다. 4시간 앉아있었으면 제발 일어나서 기지개라도 켜세요!"
+                ]
+            },
+            'B': {
+                type: "Type B - 과긴장 상태 및 신경/수면 장애 경계형",
+                title: "완벽주의가 부른 멘탈 붕괴. 강평 전날 불안해서 밤새우는 멘탈 갈림형",
+                fact: "늘 팽팽하게 당겨진 활시위 같은 상태. 내 그림이 남들보다 구린 것 같아 미치겠고 압박감에 짓눌려 있습니다. 편두통, 안구 건조증, 거북목은 기본 옵션! 낮에는 커피로 좀비처럼 버티고, 밤에는 '불안해서' 폰 붙잡고 있다가 해 뜨는 거 보는 악순환의 늪에 빠져있습니다.",
+                rx: [
+                    "<b>수면 위생 철저</b>자기 전 1시간, 입시 커뮤니티나 남의 합격작 찾아보는 짓 당장 멈추세요. 뇌가 각성해서 잠 다 달아납니다.",
+                    "<b>안구 & 두통 응급처치</b>묘사하느라 목뼈가 비명을 지릅니다. 인공눈물 수시로 넣고, 자기 전 뜨거운 수건으로 목 뒤 좀 지져주세요.",
+                    "<b>뇌 빼기 훈련</b>'망하면 어쩌지'라는 스위치를 끄는 연습을 안 하면 실기장 들어가서 손 떨다 나옵니다."
+                ]
+            },
+            'C': {
+                type: "Type C - 불규칙한 생활 습관 및 대사 증후군 위험형",
+                title: "입시 핑계로 몸 막 쓰는 올빼미. 마라탕과 몬스터가 피에 흐르는 타입",
+                fact: "건강 관리? 그게 뭔데. 아침 패스, 점심 대충. 학원 끝나고 늦은 밤에 마라탕, 떡볶이에 에너지 드링크 때려 붓는 노답 생활 습관의 소유자. 계속 그렇게 살면 살은 살대로 찌고, 아침 수능장에선 뇌가 멈추며, 밥 먹고 나면 식곤증에 헤드뱅잉하다 하루가 다 갑니다.",
+                rx: [
+                    "<b>야식 금지 & 카페인 압수</b>밤 9시 이후에 입에 들어가는 건 다 독약입니다. 에너지 드링크는 제발 하루 한 캔으로 줄이세요.",
+                    "<b>인간의 삶 복구</b>수능과 실기시험은 모두 아침에 시작합니다. 밤낮 바뀐 거 당장 되돌리세요.",
+                    "<b>하체 부종 빼기</b>코끼리 다리가 되어가고 있습니다. 틈날 때마다 까치발 들기라도 해서 피를 돌게 만드세요."
+                ]
+            },
+            'D': {
+                type: "Type D - 환경 변화 민감 및 급성 스트레스 주의형",
+                title: "평소엔 강철 멘탈, 실전 가면 덜덜 떠는 온실 속 화초형",
+                fact: "평소 학원에서는 날아다니고 컨디션도 좋은 에이스! 하지만 '항상성'이 깨지는 순간 몸이 고장 납니다. 낯선 환경, 혹은 수능/실기 고사장에 딱 던져지면 갑자기 배가 아프거나 숨이 안 쉬어지거나 잠이 안 오는 등 몸이 먼저 패닉 버튼을 누릅니다.",
+                rx: [
+                    "<b>내 구역 만들기</b>실기장 갈 때 평소 쓰던 꼬질꼬질한 방석, 똑같은 물병 챙겨가세요. 익숙함이 최고의 청심환입니다.",
+                    "<b>수면 패턴 방어</b>최소 2주 전부터 수능/실기 스케줄에 맞춰 자고 일어나는 생체시계 세팅을 끝내놓으세요.",
+                    "<b>새로운 시도 금지</b>시험 전날 낯선 보양식이나 처음 먹는 약? 절대 금지. 먹던 거 입고 하던 대로 하세요!"
+                ]
+            },
+            'E': {
+                type: "Type E - 체력 과신 및 근골격계 과사용(Overuse) 경계형",
+                title: "입시는 기세다! 뼈와 관절을 갈아 넣는 불도저형",
+                fact: "\"잠은 죽어서 자면 된다\", \"손가락이 부러져도 그린다\"며 허세 부리며 자신을 혹사시키는 타입. 쉬지도 않고 나쁜 자세로 그림만 파다가 거북목, 척추측만증, 손목 터널 증후군 적립 중입니다. \"병원 갈 시간 아깝다\"며 버티다가 정작 시험 당일에 연필도 못 쥐고 눈물 흘릴 관상입니다.",
+                rx: [
+                    "<b>통증은 엄살이 아니다</b>파스 그만 붙이고 제발 정형외과 가세요. 물리치료받는 건 시간 낭비가 아니라 '전략적 후퇴'입니다.",
+                    "<b>알람 맞추고 쉬기</b>90분 그렸으면 10분은 무조건 붓 내려놓으세요. 목 뒤로 젖히고 손목 돌리며 사람답게 스트레칭하십시오.",
+                    "<b>보호대 필수템</b>손목 보호대는 선택이 아니라 필수입니다. 귀가하면 온찜질로 굳은 관절을 꼭 녹여주세요."
+                ]
+            }
+        };
+
+        let currentQuestionId = 1;
+        const maxQuestions = 39; 
+        let isAnimating = false;
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startTest() {
+            currentQuestionId = 1;
+            renderQuestion();
+            showScreen('question-screen');
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionId];
+            document.getElementById('q-number').innerText = `Q. ${currentQuestionId}`;
+            document.getElementById('q-text').innerHTML = q.text;
+
+            const progressPercent = Math.min((currentQuestionId / maxQuestions) * 100, 100);
+            document.getElementById('progress-bar').style.width = progressPercent + '%';
+        }
+
+        function handleAnswer(answer) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const q = questions[currentQuestionId];
+            const nextStep = answer === 'yes' ? q.yes : q.no;
+
+            if (window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(15);
+            }
+
+            const qCard = document.getElementById('question-card');
+            qCard.classList.add('slide-out');
+
+            setTimeout(() => {
+                if (typeof nextStep === 'number') {
+                    currentQuestionId = nextStep;
+                    renderQuestion();
+                    
+                    qCard.classList.remove('slide-out');
+                    qCard.classList.add('slide-in-prep');
+                    
+                    void qCard.offsetWidth; 
+                    
+                    qCard.classList.remove('slide-in-prep');
+                    
+                    setTimeout(() => { isAnimating = false; }, 300);
+                } else {
+                    showResult(nextStep);
+                    qCard.classList.remove('slide-out');
+                    isAnimating = false;
+                }
+            }, 300);
+        }
+
+        function showResult(typeChar) {
+            const resData = results[typeChar];
+            
+            document.getElementById('res-type').innerText = resData.type;
+            document.getElementById('res-title').innerText = `"${resData.title}"`;
+            document.getElementById('res-fact').innerHTML = resData.fact;
+            
+            const rxList = document.getElementById('res-rx');
+            rxList.innerHTML = '';
+            resData.rx.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = item;
+                rxList.appendChild(li);
+            });
+
+            showScreen('result-screen');
+            document.getElementById('result-screen').scrollTop = 0;
+        }
+
+        function restartTest() {
+            showScreen('start-screen');
+        }
+
+        function shareApp() {
+            const title = '나의 생존 건강 체크 테스트';
+            const text = '나 이대로 실기장 갈 수 있을까? 미대 입시생 멘탈 & 체력 생존 건강 체크 테스트 해보기!';
+            const url = window.location.href.split('?')[0]; 
+
+            if (navigator.share) {
+                navigator.share({
+                    title: title,
+                    text: text,
+                    url: url
+                }).catch(console.error);
+            } else {
+                const dummy = document.createElement('input');
+                document.body.appendChild(dummy);
+                dummy.value = url;
+                dummy.select();
+                document.execCommand('copy');
+                document.body.removeChild(dummy);
+                
+                alert('테스트 링크가 복사되었습니다! 친구들에게 공유해보세요.');
+            }
+        }
+    </script>
+</body>
+</html>
